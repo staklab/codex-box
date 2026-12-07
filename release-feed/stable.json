@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "channel": "stable",
   "release": {
-    "version": "1.2.31",
-    "publishedAt": "2026-11-23T09:51:23Z",
-    "summary": "修复资料空间标题栏及文件预览区的白底，保留电子表格单元格底色",
-    "releaseNotesURL": "https://github.com/staklab/codex-box/releases/tag/v1.2.31",
-    "downloadPageURL": "https://github.com/staklab/codex-box/releases/tag/v1.2.31",
+    "version": "1.2.32",
+    "publishedAt": "2026-12-07T01:45:59Z",
+    "summary": "修复用量页背景与 macOS 自动换肤导致的首次启动失败",
+    "releaseNotesURL": "https://github.com/staklab/codex-box/releases/tag/v1.2.32",
+    "downloadPageURL": "https://github.com/staklab/codex-box/releases/tag/v1.2.32",
     "deliveryMode": "guidedDownload",
     "minimumAutomaticUpdateVersion": "1.1.6",
     "artifacts": [
       {
         "architecture": "universal",
         "format": "dmg",
-        "downloadURL": "https://github.com/staklab/codex-box/releases/download/v1.2.31/codex-box-1.2.31-macOS.dmg",
-        "sha256": "2a9c260a642b51fd452df3a9e11be3e327af1f55ad3d8ea9c56881ed3be83dfd"
+        "downloadURL": "https://github.com/staklab/codex-box/releases/download/v1.2.32/codex-box-1.2.32-macOS.dmg",
+        "sha256": "1f6e7043aad39ea461ace69e86491c75e709774dff8ed4614b10ee102466ddbb"
       }
     ]
   }

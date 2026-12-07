@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "channel": "stable",
+  "release": {
+    "version": "1.2.32",
+    "publishedAt": "2026-12-07T01:45:59Z",
+    "summary": "修复用量页背景与 macOS 自动换肤导致的首次启动失败",
+    "releaseNotesURL": "https://github.com/staklab/codex-box/releases/tag/v1.2.32",
+    "downloadPageURL": "https://github.com/staklab/codex-box/releases/tag/v1.2.32",
+    "deliveryMode": "guidedDownload",
+    "minimumAutomaticUpdateVersion": "1.1.6",
+    "artifacts": [
+      {
+        "architecture": "universal",
+        "format": "dmg",
+        "downloadURL": "https://github.com/staklab/codex-box/releases/download/v1.2.32/codex-box-1.2.32-macOS.dmg",
+        "sha256": "1f6e7043aad39ea461ace69e86491c75e709774dff8ed4614b10ee102466ddbb"
+      }
+    ]
+  }
+}
