@@ -185,6 +185,11 @@ function verifySpaceSettingsSurfaces() {
       assert.equal(w.getComputedStyle(w.document.getElementById('ordinary-inline-group')).getPropertyValue('--color-background-panel'), '', '普通分组不应套用设置变量');
     }
   }
+  const flatGroup = w.document.getElementById('settings-flat');
+  assert.ok(Array.from(w.document.styleSheets[1].cssRules).some(rule =>
+    rule.style?.getPropertyValue('backdrop-filter') === 'none' &&
+    rule.style.background.startsWith('var(--settings-surface-background') &&
+    flatGroup.matches(rule.selectorText)), '平铺分组应沿用面板底色并移除模糊层');
   // jsdom 无法渲染伪元素，直接验证新旧标题 DOM 都匹配清除伪元素背景的生产规则。
   const header = w.document.getElementById('space-header');
   const headerSelectors = Array.from(w.document.styleSheets[1].cssRules)

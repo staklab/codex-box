@@ -535,6 +535,13 @@ fn build_css(colors: &ThemeColors, directory: &Path) -> anyhow::Result<String> {
   backdrop-filter: blur(6px) !important;
 }}
 
+/* 设置面板的平铺分组自行指定透明表面，让壁纸连续显示到行分隔线。 */
+[data-settings-panel] [data-density][class~="group/settings"] .flex.flex-col.rounded-2xl[style*="--settings-surface-background"] {{
+  background: var(--settings-surface-background, var(--codexbox-skin-glass)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}}
+
 /* 个人资料的独立页面以 bg-surface 铺底，用资料滚动区限定页面层。
    设置中的代码审查通过独立 webview 渲染，宿主底色也应透出壁纸。 */
 [data-app-shell-main-surface] .flex.h-full.min-h-0.flex-col:is(.bg-surface, [class~="electron:bg-surface"]):has(> .scrollbar-stable[data-profile-scroll]),

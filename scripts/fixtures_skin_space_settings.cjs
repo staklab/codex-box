@@ -23,7 +23,7 @@ module.exports = `
         </div>
       </div>
     </div>
-    <div id="settings-page" class="flex h-full min-h-0 flex-col electron:overflow-hidden electron:bg-surface">
+    <div data-settings-panel id="settings-page" class="flex h-full min-h-0 flex-col electron:overflow-hidden electron:bg-surface">
       <div id="settings-scroll" class="flex-1 scrollbar-stable overflow-y-auto">
         <div id="settings-density" class="group/settings mx-auto flex w-full flex-col max-w-3xl" data-density="default">
           <h1>数据管理</h1>
@@ -36,6 +36,7 @@ module.exports = `
           <section class="flex flex-col"><div id="settings-secondary" class="flex flex-col rounded-2xl overflow-hidden bg-surface-secondary/92">账号设置</div></section>
           <section class="flex flex-col"><div id="settings-form" class="flex flex-col rounded-2xl overflow-hidden border border-subtle bg-surface dark:bg-surface-secondary/92"><input id="settings-input" placeholder="名称"></div></section>
           <section class="flex flex-col"><div id="settings-muted" class="flex flex-col rounded-2xl overflow-hidden bg-(--color-background-primary-soft-alpha)/50 dark:bg-primary-soft-alpha">辅助设置</div></section>
+          <div id="settings-flat" class="flex flex-col rounded-2xl" style="--settings-surface-background: transparent; background-color:var(--settings-surface-background, var(--color-background-panel))">当前套餐</div>
           <div id="settings-preview" class="bg-surface">内容预览</div>
         </div>
       </div>

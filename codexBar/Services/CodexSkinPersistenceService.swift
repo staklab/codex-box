@@ -107,14 +107,15 @@ final class CodexSkinPersistenceService: ObservableObject {
                 as? NSRunningApplication,
                 application.bundleIdentifier == "com.openai.codex" else { return }
             Task { @MainActor in
-                await self?.handleCodexLaunched()
+                await self?.handleCodexLaunched(application)
             }
         }
     }
 
-    /// Codex 被直接打开时：若它没有调试端口（也就没法注入），就接管重启一次。
-    private func handleCodexLaunched() async {
-        guard self.isTakingOver == false else { return }
+    private func handleCodexLaunched(_ application: NSRunningApplication) async {
+        let injection = CodexSkinInjectionService.shared
+        guard !self.isTakingOver, !injection.isStartingDebugSession,
+              let launchedAt = application.launchDate else { return }
         let themeService = CodexThemeService.shared
         guard let themeID = themeService.state.appliedThemeID,
               themeService.installedTheme(id: themeID) != nil else { return }
@@ -122,23 +123,25 @@ final class CodexSkinPersistenceService: ObservableObject {
         self.isTakingOver = true
         defer { self.isTakingOver = false }
 
-        // 给它一点时间起来；已有调试端口说明本来就是 codex-box 启动的，不必接管
-        try? await Task.sleep(for: .seconds(2))
-        if await CodexSkinInjectionService.shared.hasLiveDebugTarget() { return }
-
-        try? await self.applyNow(
-            themeID: themeID,
-            themeService: themeService,
-            injection: CodexSkinInjectionService.shared
-        )
-    }
-
-    private func applyNow(
-        themeID: String,
-        themeService: CodexThemeService,
-        injection: CodexSkinInjectionService
-    ) async throws {
-        _ = try await injection.launchCodexWithDebugging()
-        try await injection.injectSkin(themeID: themeID, themeService: themeService)
+        // 正常打开时先让主程序完成初始化，超时或用户退出时保留用户的启动选择。
+        let pid = application.processIdentifier
+        let deadline = ContinuousClock.now + .seconds(30)
+        while ContinuousClock.now < deadline {
+            guard self.takeOverCodexLaunch, !application.isTerminated,
+                  !injection.isStartingDebugSession, themeService.state.appliedThemeID == themeID else { return }
+            let ready = await Task.detached(priority: .utility) {
+                CodexStartupReadiness.hasMountedRenderer(pid: pid, launchedAt: launchedAt)
+            }.value
+            if ready {
+                guard self.takeOverCodexLaunch, !application.isTerminated,
+                      themeService.state.appliedThemeID == themeID else { return }
+                do {
+                    _ = try await injection.launchCodexWithDebugging(replacing: application)
+                    try await injection.injectSkin(themeID: themeID, themeService: themeService)
+                } catch { return }
+                return
+            }
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+        }
     }
 }

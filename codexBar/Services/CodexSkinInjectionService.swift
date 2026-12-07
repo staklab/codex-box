@@ -57,6 +57,7 @@ final class CodexSkinInjectionService: ObservableObject {
 
     private let session: URLSession
     private var debugPort: Int?
+    private(set) var isStartingDebugSession = false
 
     init(session: URLSession? = nil) {
         self.session = session ?? Self.makeLoopbackSession()
@@ -80,7 +81,12 @@ final class CodexSkinInjectionService: ObservableObject {
     // MARK: - 启动
 
     /// 以调试端口启动 Codex 桌面版。已在运行的实例注入不进去，必须由本方法启动。
-    func launchCodexWithDebugging() async throws -> Int {
+    func launchCodexWithDebugging(replacing expected: NSRunningApplication? = nil) async throws -> Int {
+        guard !self.isStartingDebugSession else {
+            throw CodexThemeError.downloadFailed("Codex 正在启动")
+        }
+        self.isStartingDebugSession = true
+        defer { self.isStartingDebugSession = false }
         if await self.hasLiveDebugTarget(), let port = self.debugPort {
             self.status = .connected(port: port)
             return port
@@ -96,7 +102,7 @@ final class CodexSkinInjectionService: ObservableObject {
 
         // 已在运行的实例必须先退出：macOS 对运行中的应用只会激活，不会应用新的启动参数，
         // 调试端口也就不会打开。
-        try await self.terminateRunningCodex()
+        try await self.terminateRunningCodex(expected: expected)
 
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
@@ -122,19 +128,28 @@ final class CodexSkinInjectionService: ObservableObject {
 
     /// 请求正在运行的 Codex 正常退出，并等待其真正结束。
     /// 用 `terminate()` 而非 `forceTerminate()`，让应用有机会保存状态。
-    private func terminateRunningCodex() async throws {
+    private func terminateRunningCodex(expected: NSRunningApplication?) async throws {
         let running = NSWorkspace.shared.runningApplications
             .filter { $0.bundleIdentifier == "com.openai.codex" }
+        if let expected {
+            guard !expected.isTerminated, running.count == 1,
+                  running.first?.processIdentifier == expected.processIdentifier else {
+                throw CancellationError()
+            }
+        }
         guard running.isEmpty == false else { return }
 
-        for application in running { application.terminate() }
+        for application in running where !application.terminate() && !application.isTerminated {
+            throw CodexThemeError.downloadFailed("Codex 未接受退出请求")
+        }
 
         for _ in 0..<40 {
             let stillRunning = NSWorkspace.shared.runningApplications
                 .contains { $0.bundleIdentifier == "com.openai.codex" }
             if stillRunning == false { return }
-            try? await Task.sleep(for: .milliseconds(250))
+            try await Task.sleep(for: .milliseconds(250))
         }
+        throw CodexThemeError.downloadFailed("等待 Codex 退出超时")
     }
 
     private static func fallbackAppURL() -> URL? {
@@ -156,17 +171,18 @@ final class CodexSkinInjectionService: ObservableObject {
     /// 用来判断一个刚启动的 Codex 是不是由 codex-box 拉起的——
     /// 是的话就不必再接管重启。
     func hasLiveDebugTarget() async -> Bool {
-        if self.debugPort == nil {
-            self.debugPort = Self.discoverRunningDebugPort()
+        let cached = self.debugPort
+        if let cached, (try? await self.pageTargets(port: cached))?.contains(where: Self.isMainPageTarget) == true {
+            return true
         }
-        guard let port = self.debugPort else { return false }
-        let targets = try? await self.pageTargets(port: port)
-        let isLive = targets?.isEmpty == false
-        if isLive == false {
-            self.debugPort = nil
-            UserDefaults.standard.removeObject(forKey: Self.persistedDebugPortKey)
+        if let actual = Self.discoverRunningDebugPort(), actual != cached,
+           (try? await self.pageTargets(port: actual))?.contains(where: Self.isMainPageTarget) == true {
+            self.debugPort = actual
+            return true
         }
-        return isLive
+        self.debugPort = nil
+        UserDefaults.standard.removeObject(forKey: Self.persistedDebugPortKey)
+        return false
     }
 
     /// 返回 Codex 桌面主渲染页。线程控制与皮肤共用同一个受控 CDP 连接，
@@ -457,6 +473,13 @@ final class CodexSkinInjectionService: ObservableObject {
           background: var(--codexbox-skin-glass) !important;
           -webkit-backdrop-filter: blur(6px) !important;
           backdrop-filter: blur(6px) !important;
+        }
+
+        /* 设置面板的平铺分组自行指定透明表面，让壁纸连续显示到行分隔线。 */
+        [data-settings-panel] [data-density][class~="group/settings"] .flex.flex-col.rounded-2xl[style*="--settings-surface-background"] {
+          background: var(--settings-surface-background, var(--codexbox-skin-glass)) !important;
+          -webkit-backdrop-filter: none !important;
+          backdrop-filter: none !important;
         }
 
         /* 个人资料的独立页面以 bg-surface 铺底，用资料滚动区限定页面层。

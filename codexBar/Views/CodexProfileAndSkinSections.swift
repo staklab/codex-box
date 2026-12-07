@@ -570,7 +570,7 @@ struct CodexStartupSectionView: View {
             .controlSize(.mini)
 
             if self.persistence.takeOverCodexLaunch {
-                Text("你直接打开 Codex 后，codex-box 会立即重启它一次以注入主题——这是皮肤能一直在的唯一办法。")
+                Text("Codex 启动完成后自动应用壁纸。已有调试连接时直接应用，否则正常退出并重新打开一次。")
                     .font(.system(size: 9))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
